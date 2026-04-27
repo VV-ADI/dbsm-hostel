@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Visitors — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header flex items-center justify-between">
+    <div>
+      <h1>👥 Visitor Log</h1>
+      <p>Register and track your visitors</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('visitorModal')">+ Register Visitor</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Gate Pass</th>
+          <th>Visitor Name</th>
+          <th>Relation</th>
+          <th>Purpose</th>
+          <th>Expected Arrival</th>
+          <th>Check In</th>
+          <th>Check Out</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in visitors %}
+        <tr>
+          <td><span class="font-bold text-primary">{{ v.gate_pass_number or'-' }}</span></td>
+          <td>{{ v.visitor_name }}</td>
+          <td>{{ v.relation }}</td>
+          <td>{{ (v.purpose or '-')[:40] }}</td>
+          <td>{{ v.expected_arrival.strftime('%d %b %Y, %H:%M') if v.expected_arrival else '-' }}</td>
+          <td>{{ v.check_in_time.strftime('%H:%M') if v.check_in_time else '-' }}</td>
+          <td>{{ v.check_out_time.strftime('%H:%M') if v.check_out_time else '-' }}</td>
+          <td><span class="badge badge-{{ v.status }}">{{ v.status.replace('_',' ') }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem">
+          No visitors registered yet.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Register Visitor Modal -->
+<div class="modal-overlay" id="visitorModal">
+  <div class="modal-box" style="max-width:540px">
+    <div class="modal-header">
+      <div class="modal-title">👤 Register Expected Visitor</div>
+      <button class="modal-close" onclick="closeModal('visitorModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('visitors.register') }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Visitor Name</label>
+          <input name="visitor_name" type="text" class="form-control" placeholder="Full name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Relation</label>
+          <select name="relation" class="form-select" required>
+            <option value="Parent">Parent</option>
+            <option value="Sibling">Sibling</option>
+            <option value="Friend">Friend</option>
+            <option value="Relative">Relative</option>
+            <option value="Guardian">Guardian</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">ID Proof Type</label>
+          <select name="id_proof_type" class="form-select">
+            <option>Aadhar Card</option>
+            <option>Passport</option>
+            <option>Driving License</option>
+            <option>Voter ID</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">ID Number</label>
+          <input name="id_proof_number" type="text" class="form-control" placeholder="ID number">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Expected Arrival</label>
+        <input name="expected_arrival" type="datetime-local" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Purpose of Visit</label>
+        <textarea name="purpose" class="form-control" placeholder="Reason for visit..." style="min-height:70px"></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">Register Visitor</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('visitorModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

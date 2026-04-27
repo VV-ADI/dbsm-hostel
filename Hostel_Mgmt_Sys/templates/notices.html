@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Notices — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>📢 Notices & Announcements</h1>
+    <p>Active hostel announcements and important notices</p>
+  </div>
+
+  {% if notices %}
+    {% for n in notices %}
+    <div class="notice-card {{ n.priority }}" id="notice-{{ n.notice_id }}">
+      <div class="flex items-center justify-between mb-2">
+        <div class="notice-title">{{ n.title }}</div>
+        <div class="flex gap-1 items-center">
+          <span class="badge badge-{{ n.priority }}">{{ n.priority }}</span>
+          {% if session.role == 'admin' %}
+            <button class="btn btn-danger btn-xs" onclick="deleteNotice({{ n.notice_id }})">🗑️</button>
+          {% endif %}
+        </div>
+      </div>
+      <div class="notice-content">{{ n.content }}</div>
+      <div class="notice-meta">
+        📅 Posted by {{ n.posted_by_name or 'Admin' }} •
+        {{ n.created_at.strftime('%d %b %Y') if n.created_at else '' }}
+        {% if n.expiry_date %}
+          • Expires: {{ n.expiry_date.strftime('%d %b %Y') if n.expiry_date else '' }}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem">
+    <div style="font-size:3rem;margin-bottom:1rem">📭</div>
+    <h3>No Active Notices</h3>
+    <p class="text-muted">Check back later for announcements.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if session.role == 'admin' %}
+<script>
+async function deleteNotice(id) {
+  if (!confirm('Delete this notice?')) return;
+  const res = await ajaxPost(`/admin/notices/${id}/delete`);
+  if (res.success) {
+    const el = document.getElementById(`notice-${id}`);
+    el.classList.add('fade-out');
+    setTimeout(() => el.remove(), 400);
+    showToast('Notice deleted.', 'success');
+  }
+}
+</script>
+{% endif %}
+{% endblock %}

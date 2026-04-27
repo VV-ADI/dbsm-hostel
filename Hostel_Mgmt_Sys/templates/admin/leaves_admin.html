@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Leave Applications — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>📅 Leave Management</h1>
+    <p>Approve or reject student leave applications</p>
+  </div>
+
+  <form method="GET" class="filter-bar">
+    <select name="status" class="form-select" style="max-width:160px">
+      <option value="">All Statuses</option>
+      <option value="pending"  {% if status=='pending' %}selected{% endif %}>Pending</option>
+      <option value="approved" {% if status=='approved' %}selected{% endif %}>Approved</option>
+      <option value="rejected" {% if status=='rejected' %}selected{% endif %}>Rejected</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('leaves.admin_leaves') }}" class="btn btn-outline">Reset</a>
+  </form>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Leave Type</th>
+          <th>From</th>
+          <th>To</th>
+          <th>Reason</th>
+          <th>Destination</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in leaves %}
+        <tr id="leave-row-{{ l.leave_id }}">
+          <td>
+            <div class="font-bold text-sm">{{ l.full_name }}</div>
+            <div class="text-xs text-muted">{{ l.email }}</div>
+          </td>
+          <td><span class="badge badge-normal">{{ l.leave_type | capitalize }}</span></td>
+          <td class="text-sm">{{ l.from_date.strftime('%d %b %Y') if l.from_date else '-' }}</td>
+          <td class="text-sm">{{ l.to_date.strftime('%d %b %Y') if l.to_date else '-' }}</td>
+          <td class="text-sm" style="max-width:180px">{{ l.reason[:60] }}{% if l.reason|length > 60 %}...{% endif %}</td>
+          <td class="text-sm">{{ l.destination or '-' }}</td>
+          <td>
+            <span class="badge badge-{{ l.status }}" id="ls-badge-{{ l.leave_id }}">{{ l.status }}</span>
+          </td>
+          <td>
+            {% if l.status == 'pending' %}
+            <div class="flex gap-1" id="leave-actions-{{ l.leave_id }}">
+              <button class="btn btn-success btn-xs" onclick="leaveAction({{ l.leave_id }}, 'approve')">✅ Approve</button>
+              <button class="btn btn-danger btn-xs"  onclick="leaveAction({{ l.leave_id }}, 'reject')">❌ Reject</button>
+            </div>
+            {% else %}
+            <span class="text-muted text-xs">{{ l.admin_remarks or '—' }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem">No leave records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function leaveAction(id, action) {
+  let remarks = '';
+  if (action === 'reject') {
+    remarks = prompt('Enter rejection reason (required):');
+    if (remarks === null || !remarks.trim()) return;
+  }
+  const res = await ajaxPost(`/leaves/${id}/${action}`, { admin_remarks: remarks });
+  if (res.success) {
+    const ns = action === 'approve' ? 'approved' : 'rejected';
+    const badge = document.getElementById(`ls-badge-${id}`);
+    badge.className = `badge badge-${ns}`;
+    badge.textContent = ns;
+    document.getElementById(`leave-actions-${id}`).innerHTML =
+      `<span class="text-muted text-xs">${remarks || '—'}</span>`;
+    showToast(res.message, 'success');
+  } else {
+    showToast('Action failed.', 'danger');
+  }
+}
+</script>
+{% endblock %}

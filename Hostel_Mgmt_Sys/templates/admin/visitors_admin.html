@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Visitors — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>👥 Visitor Management</h1>
+    <p>Approve, check-in and check-out hostel visitors</p>
+  </div>
+
+  <form method="GET" class="filter-bar">
+    <select name="status" class="form-select" style="max-width:160px">
+      <option value="">All Statuses</option>
+      {% for s in ['pending','approved','checked_in','checked_out','rejected'] %}
+        <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('visitors.admin_visitors') }}" class="btn btn-outline">Reset</a>
+  </form>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Gate Pass</th>
+          <th>Visitor</th>
+          <th>Student</th>
+          <th>Relation</th>
+          <th>Expected</th>
+          <th>Check In</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in visitors %}
+        <tr id="visitor-row-{{ v.visitor_id }}">
+          <td><span class="font-bold text-primary">{{ v.gate_pass_number or '-' }}</span></td>
+          <td>
+            <div class="font-bold text-sm">{{ v.visitor_name }}</div>
+            <div class="text-xs text-muted">{{ v.id_proof_type }}: {{ v.id_proof_number or '-' }}</div>
+          </td>
+          <td>
+            <div class="text-sm">{{ v.student_name }}</div>
+            <div class="text-xs text-muted">{{ v.student_email }}</div>
+          </td>
+          <td>{{ v.relation }}</td>
+          <td class="text-sm">{{ v.expected_arrival.strftime('%d %b %Y %H:%M') if v.expected_arrival else '-' }}</td>
+          <td class="text-sm">{{ v.check_in_time.strftime('%H:%M') if v.check_in_time else '-' }}</td>
+          <td>
+            <span class="badge badge-{{ v.status }}" id="vs-badge-{{ v.visitor_id }}">
+              {{ v.status.replace('_',' ') }}
+            </span>
+          </td>
+          <td>
+            <div class="flex gap-1 flex-wrap">
+              {% if v.status == 'pending' %}
+                <button class="btn btn-success btn-xs" onclick="visitorAction({{ v.visitor_id }}, 'approve')">✅ Approve</button>
+                <button class="btn btn-danger btn-xs"  onclick="visitorAction({{ v.visitor_id }}, 'reject')">❌ Reject</button>
+              {% elif v.status == 'approved' %}
+                <button class="btn btn-cyan btn-xs" onclick="visitorAction({{ v.visitor_id }}, 'checkin')">🔓 Check In</button>
+              {% elif v.status == 'checked_in' %}
+                <button class="btn btn-warning btn-xs" onclick="visitorAction({{ v.visitor_id }}, 'checkout')">🔒 Check Out</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem">No visitor records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const statusMap = {
+  approve: 'approved', reject: 'rejected',
+  checkin: 'checked_in', checkout: 'checked_out'
+};
+async function visitorAction(id, action) {
+  const res = await ajaxPost(`/visitors/${id}/${action}`);
+  if (res.success) {
+    const ns = statusMap[action];
+    const badge = document.getElementById(`vs-badge-${id}`);
+    badge.className = `badge badge-${ns}`;
+    badge.textContent = ns.replace('_',' ');
+    showToast(res.message, 'success');
+    // re-render action buttons
+    const row = document.getElementById(`visitor-row-${id}`);
+    const actionCell = row.querySelector('td:last-child');
+    actionCell.innerHTML = ns === 'approved' ?
+      `<button class="btn btn-cyan btn-xs" onclick="visitorAction(${id},'checkin')">🔓 Check In</button>` :
+      ns === 'checked_in' ?
+      `<button class="btn btn-warning btn-xs" onclick="visitorAction(${id},'checkout')">🔒 Check Out</button>` :
+      '<span class="text-muted text-xs">—</span>';
+  } else {
+    showToast('Action failed.', 'danger');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Browse Rooms — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>🛏️ Browse Rooms</h1>
+    <p>Search and filter all available rooms in the hostel</p>
+  </div>
+
+  <!-- Filter Bar -->
+  <form method="GET" action="{{ url_for('rooms.rooms') }}" class="filter-bar">
+    <input type="text" name="q" class="form-control" placeholder="🔍 Search room / block..." value="{{ q }}">
+    <select name="block" class="form-select" style="max-width:140px">
+      <option value="">All Blocks</option>
+      <option value="A" {% if block=='A' %}selected{% endif %}>Block A</option>
+      <option value="B" {% if block=='B' %}selected{% endif %}>Block B</option>
+    </select>
+    <select name="room_type" class="form-select" style="max-width:140px">
+      <option value="">All Types</option>
+      <option value="single" {% if room_type=='single' %}selected{% endif %}>Single</option>
+      <option value="double" {% if room_type=='double' %}selected{% endif %}>Double</option>
+      <option value="triple" {% if room_type=='triple' %}selected{% endif %}>Triple</option>
+    </select>
+    <select name="gender_type" class="form-select" style="max-width:140px">
+      <option value="">All Genders</option>
+      <option value="male"   {% if gender_type=='male' %}selected{% endif %}>Male</option>
+      <option value="female" {% if gender_type=='female' %}selected{% endif %}>Female</option>
+      <option value="mixed"  {% if gender_type=='mixed' %}selected{% endif %}>Mixed</option>
+    </select>
+    <select name="status" class="form-select" style="max-width:140px">
+      <option value="">All Status</option>
+      <option value="available"   {% if status=='available' %}selected{% endif %}>Available</option>
+      <option value="occupied"    {% if status=='occupied' %}selected{% endif %}>Occupied</option>
+      <option value="maintenance" {% if status=='maintenance' %}selected{% endif %}>Maintenance</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('rooms.rooms') }}" class="btn btn-outline">Reset</a>
+  </form>
+
+  <div class="text-muted text-sm mb-2">{{ rooms|length }} room(s) found</div>
+
+  <div class="room-grid">
+    {% for r in rooms %}
+    <div class="room-card">
+      <div class="room-card-header">
+        <div class="room-number">{{ r.room_number }}</div>
+        <span class="badge badge-{{ r.status }}">{{ r.status }}</span>
+      </div>
+      <div class="room-card-body">
+        <div class="room-meta">
+          Block {{ r.block }} &bull; Floor {{ r.floor }} &bull;
+          <span class="badge badge-{{ r.gender_type }}" style="font-size:0.68rem">{{ r.gender_type | capitalize }}</span>
+        </div>
+        <div class="room-rent">₹{{ "{:,.0f}".format(r.monthly_rent) }}<span class="text-muted text-xs">/month</span></div>
+
+        <!-- Occupancy progress -->
+        <div class="flex items-center justify-between text-xs text-muted mb-1">
+          <span>Occupancy</span>
+          <span>{{ r.current_occupancy }}/{{ r.max_occupancy }}</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar {% if r.current_occupancy >= r.max_occupancy %}red{% elif r.current_occupancy > 0 %}amber{% else %}green{% endif %}"
+               style="width:{{ (r.current_occupancy / r.max_occupancy * 100)|int if r.max_occupancy > 0 else 0 }}%"></div>
+        </div>
+
+        {% if r.amenities %}
+          <div class="room-amenities mt-1">📦 {{ r.amenities }}</div>
+        {% endif %}
+
+        <div class="flex items-center gap-1 mt-2">
+          <span class="badge badge-{{ r.room_type }}">{{ r.room_type | capitalize }}</span>
+          {% if r.beds_available > 0 %}
+            <span class="text-xs text-success">{{ r.beds_available }} bed(s) free</span>
+          {% else %}
+            <span class="text-xs text-danger">Full</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:3rem">
+        <p class="text-muted">No rooms found matching your filters.</p>
+        <a href="{{ url_for('rooms.rooms') }}" class="btn btn-outline mt-2">Clear Filters</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

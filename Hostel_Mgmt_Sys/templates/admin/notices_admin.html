@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Notices — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header flex items-center justify-between">
+    <div>
+      <h1>📢 Notices Management</h1>
+      <p>Post and manage hostel announcements</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('postModal')">+ Post Notice</button>
+  </div>
+
+  {% if notices %}
+    {% for n in notices %}
+    <div class="notice-card {{ n.priority }}" id="notice-{{ n.notice_id }}">
+      <div class="flex items-center justify-between mb-2">
+        <div class="notice-title">{{ n.title }}</div>
+        <div class="flex gap-1 items-center">
+          <span class="badge badge-{{ n.priority }}">{{ n.priority }}</span>
+          {% if n.expiry_date %}
+            <span class="badge badge-normal">Expires {{ n.expiry_date.strftime('%d %b') }}</span>
+          {% endif %}
+          <button class="btn btn-danger btn-xs" onclick="deleteNotice({{ n.notice_id }})">🗑️ Delete</button>
+        </div>
+      </div>
+      <div class="notice-content">{{ n.content }}</div>
+      <div class="notice-meta">
+        Posted by {{ n.posted_by_name or 'Admin' }} •
+        {{ n.created_at.strftime('%d %b %Y, %H:%M') if n.created_at else '' }}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem">
+    <p class="text-muted">No notices posted yet.</p>
+    <button class="btn btn-primary mt-2" onclick="openModal('postModal')">Post First Notice</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Post Notice Modal -->
+<div class="modal-overlay" id="postModal">
+  <div class="modal-box" style="max-width:540px">
+    <div class="modal-header">
+      <div class="modal-title">📢 Post New Notice</div>
+      <button class="modal-close" onclick="closeModal('postModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('notices.post') }}">
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input name="title" type="text" class="form-control" placeholder="Notice title..." required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-select">
+            <option value="normal">Normal</option>
+            <option value="important">Important</option>
+            <option value="urgent">🚨 Urgent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Expiry Date (optional)</label>
+          <input name="expiry_date" type="date" class="form-control">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Content</label>
+        <textarea name="content" class="form-control" placeholder="Notice details..." required style="min-height:120px"></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">Post Notice</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('postModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function deleteNotice(id) {
+  if (!confirm('Delete this notice permanently?')) return;
+  const res = await ajaxPost(`/admin/notices/${id}/delete`);
+  if (res.success) {
+    const el = document.getElementById(`notice-${id}`);
+    el.classList.add('fade-out');
+    setTimeout(() => el.remove(), 400);
+    showToast('Notice deleted.', 'success');
+  }
+}
+</script>
+{% endblock %}

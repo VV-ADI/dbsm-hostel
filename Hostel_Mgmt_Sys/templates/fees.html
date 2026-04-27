@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}My Fees — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>💳 Fee Management</h1>
+    <p>Your hostel fee breakdown and payment history</p>
+  </div>
+
+  <!-- Summary Cards -->
+  {% if summary %}
+  <div class="stats-grid" style="margin-bottom:1.5rem">
+    <div class="stat-card">
+      <div class="stat-icon blue">💰</div>
+      <div>
+        <div class="stat-value">₹{{ "{:,.0f}".format(summary.total_due) }}</div>
+        <div class="stat-label">Total Due</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">✅</div>
+      <div>
+        <div class="stat-value">₹{{ "{:,.0f}".format(summary.total_paid) }}</div>
+        <div class="stat-label">Total Paid</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">⚠️</div>
+      <div>
+        <div class="stat-value">₹{{ "{:,.0f}".format(summary.balance_due) }}</div>
+        <div class="stat-label">Balance Due</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber">🔴</div>
+      <div>
+        <div class="stat-value">{{ summary.overdue_count }}</div>
+        <div class="stat-label">Overdue Fees</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-3">
+    <button class="btn btn-primary" id="tab-pending" onclick="switchTab('pending')">Pending / Overdue</button>
+    <button class="btn btn-outline" id="tab-paid" onclick="switchTab('paid')">Paid</button>
+  </div>
+
+  <!-- Pending Fees -->
+  <div id="pane-pending">
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Fee Type</th>
+            <th>Amount</th>
+            <th>Late Fee</th>
+            <th>Total</th>
+            <th>Due Date</th>
+            <th>Semester</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set pending_fees = fees | selectattr('status', 'in', ['pending', 'overdue']) | list %}
+          {% for f in pending_fees %}
+          <tr>
+            <td><span class="font-bold">{{ f.fee_type.replace('_',' ').title() }}</span></td>
+            <td>₹{{ "{:,.2f}".format(f.amount) }}</td>
+            <td>{% if f.late_fee %}<span class="text-danger">+₹{{ "{:,.2f}".format(f.late_fee) }}</span>{% else %}-{% endif %}</td>
+            <td class="font-bold">₹{{ "{:,.2f}".format(f.amount + (f.late_fee or 0)) }}</td>
+            <td>
+              {{ f.due_date.strftime('%d %b %Y') if f.due_date else 'N/A' }}
+              {% if f.status == 'overdue' %}
+                {% set days = (today - f.due_date).days %}
+                <div class="text-xs text-danger">{{ days }} day(s) overdue</div>
+              {% endif %}
+            </td>
+            <td>{{ f.semester or '-' }}</td>
+            <td><span class="badge badge-{{ f.status }}">{{ f.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem">
+            ✅ All fees are paid!
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Paid Fees -->
+  <div id="pane-paid" class="hidden">
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Fee Type</th>
+            <th>Amount</th>
+            <th>Paid On</th>
+            <th>Semester</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% set paid_fees = fees | selectattr('status', 'equalto', 'paid') | list %}
+          {% for f in paid_fees %}
+          <tr>
+            <td><span class="font-bold">{{ f.fee_type.replace('_',' ').title() }}</span></td>
+            <td>₹{{ "{:,.2f}".format(f.amount) }}</td>
+            <td>{{ f.paid_date.strftime('%d %b %Y') if f.paid_date else 'N/A' }}</td>
+            <td>{{ f.semester or '-' }}</td>
+            <td><span class="badge badge-paid">Paid</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem">
+            No paid fees yet.
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function switchTab(tab) {
+    document.getElementById('pane-pending').classList.toggle('hidden', tab !== 'pending');
+    document.getElementById('pane-paid').classList.toggle('hidden', tab !== 'paid');
+    document.getElementById('tab-pending').className = tab === 'pending' ? 'btn btn-primary' : 'btn btn-outline';
+    document.getElementById('tab-paid').className = tab === 'paid' ? 'btn btn-primary' : 'btn btn-outline';
+  }
+</script>
+{% endblock %}

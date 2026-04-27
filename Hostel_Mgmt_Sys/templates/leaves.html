@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Leave Applications — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header flex items-center justify-between">
+    <div>
+      <h1>📅 Leave Management</h1>
+      <p>Apply for leave and track your applications</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('leaveModal')">+ Apply for Leave</button>
+  </div>
+
+  {% if leaves %}
+  <div style="display:grid;gap:1rem">
+    {% for l in leaves %}
+    <div class="card" style="border-left:3px solid {% if l.status=='approved' %}var(--success){% elif l.status=='rejected' %}var(--danger){% else %}var(--warning){% endif %}">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <span class="font-bold">{{ l.leave_type | capitalize }} Leave</span>
+          <span class="text-muted text-xs">({{ l.from_date.strftime('%d %b') if l.from_date else '' }} — {{ l.to_date.strftime('%d %b %Y') if l.to_date else '' }})</span>
+        </div>
+        <span class="badge badge-{{ l.status }}">{{ l.status }}</span>
+      </div>
+      <p class="text-sm text-muted mb-2">{{ l.reason[:120] }}{% if l.reason|length > 120 %}...{% endif %}</p>
+      {% if l.destination %}
+        <div class="text-xs text-muted mb-1">📍 Destination: {{ l.destination }}</div>
+      {% endif %}
+      {% if l.admin_remarks %}
+        <div class="card mt-1" style="background:var(--surface2);padding:0.75rem">
+          <div class="text-xs text-muted">Admin Remarks</div>
+          <div class="text-sm">{{ l.admin_remarks }}</div>
+        </div>
+      {% endif %}
+      <div class="text-xs text-muted mt-2">Applied: {{ l.applied_at.strftime('%d %b %Y') if l.applied_at else '' }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem">
+    <div style="font-size:3rem;margin-bottom:1rem">📅</div>
+    <h3 class="mb-1">No Leave Applications</h3>
+    <p class="text-muted">You haven't applied for any leave yet.</p>
+    <button class="btn btn-primary mt-2" onclick="openModal('leaveModal')">Apply Now</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Apply Leave Modal -->
+<div class="modal-overlay" id="leaveModal">
+  <div class="modal-box" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title">📅 Apply for Leave</div>
+      <button class="modal-close" onclick="closeModal('leaveModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('leaves.apply') }}">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Leave Type</label>
+          <select name="leave_type" class="form-select" required>
+            <option value="home">🏠 Home</option>
+            <option value="medical">🏥 Medical</option>
+            <option value="outstation">✈️ Outstation</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Emergency Contact</label>
+          <input name="emergency_contact" type="tel" class="form-control" placeholder="Phone number">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">From Date</label>
+          <input name="from_date" type="date" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">To Date</label>
+          <input name="to_date" type="date" class="form-control" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Destination</label>
+        <input name="destination" type="text" class="form-control" placeholder="City / Hospital / Venue">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Reason</label>
+        <textarea name="reason" class="form-control" placeholder="Explain your reason..." required></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">Submit Application</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('leaveModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

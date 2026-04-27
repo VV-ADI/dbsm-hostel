@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Complaints — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>🔧 Complaint Management</h1>
+    <p>Review and update student maintenance complaints</p>
+  </div>
+
+  <form method="GET" class="filter-bar">
+    <select name="status" class="form-select" style="max-width:140px">
+      <option value="">All Statuses</option>
+      {% for s in ['open','in_progress','resolved','closed'] %}
+        <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s.replace('_',' ').title() }}</option>
+      {% endfor %}
+    </select>
+    <select name="priority" class="form-select" style="max-width:140px">
+      <option value="">All Priorities</option>
+      {% for p in ['urgent','high','medium','low'] %}
+        <option value="{{ p }}" {% if priority==p %}selected{% endif %}>{{ p | capitalize }}</option>
+      {% endfor %}
+    </select>
+    <select name="category" class="form-select" style="max-width:140px">
+      <option value="">All Categories</option>
+      {% for cat in ['electrical','plumbing','furniture','internet','cleanliness','other'] %}
+        <option value="{{ cat }}" {% if category==cat %}selected{% endif %}>{{ cat | capitalize }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('complaints.admin_complaints') }}" class="btn btn-outline">Reset</a>
+  </form>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Room</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Raised</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in complaints %}
+        <tr id="complaint-row-{{ c.complaint_id }}">
+          <td class="text-muted">{{ c.complaint_id }}</td>
+          <td>
+            <div class="font-bold text-sm">{{ c.full_name }}</div>
+            <div class="text-xs text-muted">{{ c.email }}</div>
+          </td>
+          <td>{{ c.room_number or '-' }}</td>
+          <td>{{ c.category | capitalize }}</td>
+          <td><span class="badge badge-{{ c.priority }}">{{ c.priority }}</span></td>
+          <td><span class="badge badge-{{ c.status }}" id="cs-badge-{{ c.complaint_id }}">{{ c.status.replace('_',' ') }}</span></td>
+          <td class="text-sm text-muted">{{ c.raised_at.strftime('%d %b') if c.raised_at else '-' }}</td>
+          <td>
+            <div class="flex gap-1">
+              <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.complaint_id) }}" class="btn btn-outline btn-xs">👁️</a>
+              {% if c.status != 'closed' %}
+                <select class="form-select" style="font-size:0.75rem;padding:0.25rem 0.5rem;max-width:130px"
+                        id="cs-select-{{ c.complaint_id }}">
+                  {% for s in ['in_progress','resolved','closed'] %}
+                    {% if s != c.status %}
+                      <option value="{{ s }}">{{ s.replace('_',' ').title() }}</option>
+                    {% endif %}
+                  {% endfor %}
+                </select>
+                <button class="btn btn-primary btn-xs" onclick="updateCS({{ c.complaint_id }})">✓</button>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem">No complaints found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function updateCS(id) {
+  const sel = document.getElementById(`cs-select-${id}`);
+  const newStatus = sel.value;
+  const res = await ajaxPost(`/complaints/${id}/status`, { status: newStatus });
+  if (res.success) {
+    document.getElementById(`cs-badge-${id}`).className = `badge badge-${newStatus}`;
+    document.getElementById(`cs-badge-${id}`).textContent = newStatus.replace('_', ' ');
+    showToast(res.message, 'success');
+  } else {
+    showToast('Update failed.', 'danger');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Mess Menu — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>🍽️ Mess Menu</h1>
+    <p>Weekly menu for the week starting {{ week_start.strftime('%d %b %Y') if week_start else '' }}</p>
+  </div>
+
+  <!-- Avg Ratings Row -->
+  {% if avg_ratings %}
+  <div class="stats-grid" style="margin-bottom:1.5rem">
+    {% for meal in meals %}
+    <div class="stat-card">
+      <div class="stat-icon amber">{{ '🍳' if meal=='breakfast' else '🥘' if meal=='lunch' else '🍪' if meal=='snacks' else '🍛' }}</div>
+      <div>
+        <div class="stat-value" style="font-size:1.4rem">{{ avg_ratings.get(meal, '-') or '-' }}</div>
+        <div class="stat-label">{{ meal | capitalize }} Rating</div>
+        {% if avg_ratings.get(meal) %}
+        <div class="stars" style="font-size:0.7rem">
+          {% for i in range(1,6) %}{{ '★' if i <= (avg_ratings[meal]|round|int) else '☆' }}{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Mess Grid -->
+  <div class="card" style="overflow-x:auto;padding:0">
+    <div class="mess-grid" style="min-width:700px">
+      <!-- Header Row -->
+      <div class="mess-header"></div>
+      {% for day in days %}
+        <div class="mess-header">{{ day[:3] }}</div>
+      {% endfor %}
+      <!-- Meal Rows -->
+      {% for meal in meals %}
+        <div class="mess-label">
+          {{ '🍳' if meal=='breakfast' else '🥘' if meal=='lunch' else '🍪' if meal=='snacks' else '🍛' }}
+          {{ meal | capitalize }}
+        </div>
+        {% for day in days %}
+          <div class="mess-cell">
+            {{ menu.get(day, {}).get(meal, '—') }}
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Feedback Section -->
+  <div class="card mt-3">
+    <div class="card-title mb-2">⭐ Submit Mess Feedback</div>
+    <form id="feedbackForm" class="flex flex-wrap gap-2 items-center">
+      <select name="meal_type" class="form-select" style="max-width:160px" required>
+        <option value="">Select Meal</option>
+        {% for meal in meals %}
+          <option value="{{ meal }}">{{ meal | capitalize }}</option>
+        {% endfor %}
+      </select>
+      <div class="flex gap-1 items-center" id="starWidget">
+        {% for i in range(1,6) %}
+          <button type="button" class="star-btn" data-val="{{ i }}" onclick="setRating({{ i }})"
+                  style="background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--text-muted)">★</button>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="rating" id="ratingInput" value="3">
+      <input name="comment" type="text" class="form-control" style="flex:1;min-width:200px" placeholder="Optional comment...">
+      <button type="button" class="btn btn-success" onclick="submitFeedback()">Submit</button>
+    </form>
+  </div>
+
+  {% if session.role == 'admin' %}
+  <!-- Admin: Update Menu -->
+  <div class="card mt-3">
+    <div class="card-title mb-2">🛠️ Update Menu Item (Admin)</div>
+    <form method="POST" action="{{ url_for('mess.admin_menu') }}" class="flex flex-wrap gap-2 items-center">
+      <select name="day_of_week" class="form-select" style="max-width:140px" required>
+        {% for day in days %}
+          <option value="{{ day }}">{{ day }}</option>
+        {% endfor %}
+      </select>
+      <select name="meal_type" class="form-select" style="max-width:140px" required>
+        {% for meal in meals %}
+          <option value="{{ meal }}">{{ meal | capitalize }}</option>
+        {% endfor %}
+      </select>
+      <input name="menu_items" type="text" class="form-control" style="flex:1;min-width:200px"
+             placeholder="Menu items (comma separated)" required>
+      <input name="week_start" type="date" class="form-control" style="max-width:160px"
+             value="{{ week_start.strftime('%Y-%m-%d') if week_start else '' }}">
+      <button type="submit" class="btn btn-primary">Update</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentRating = 3;
+function setRating(val) {
+  currentRating = val;
+  document.getElementById('ratingInput').value = val;
+  document.querySelectorAll('.star-btn').forEach((btn, i) => {
+    btn.style.color = i < val ? 'var(--warning)' : 'var(--text-muted)';
+  });
+}
+setRating(3);
+
+async function submitFeedback() {
+  const form = document.getElementById('feedbackForm');
+  const meal = form.querySelector('[name="meal_type"]').value;
+  const rating = currentRating;
+  const comment = form.querySelector('[name="comment"]').value;
+  if (!meal) { showToast('Please select a meal.', 'warning'); return; }
+
+  const res = await ajaxPost('/mess/feedback', { meal_type: meal, rating, comment });
+  if (res.success) {
+    showToast(res.message, 'success');
+    form.querySelector('[name="comment"]').value = '';
+    setRating(3);
+  } else {
+    showToast('Failed to submit feedback.', 'danger');
+  }
+}
+</script>
+{% endblock %}

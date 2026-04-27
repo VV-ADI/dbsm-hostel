@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Register — Hostel Portal{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <div class="auth-left">
+    <div class="auth-promo">
+      <div class="auth-logo">🏠</div>
+      <h2>Join the <span style="color:var(--primary)">Hostel</span> Community</h2>
+      <p>Register once and get instant room allocation, fee management, and access to all hostel services.</p>
+      <div class="auth-features">
+        <div class="auth-feature"><span>⚡</span><span>Instant Room Allocation</span></div>
+        <div class="auth-feature"><span>🔒</span><span>Secure Password Hashing</span></div>
+        <div class="auth-feature"><span>📊</span><span>Personal Dashboard</span></div>
+        <div class="auth-feature"><span>📱</span><span>Mobile Friendly Portal</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="auth-right" style="width:560px;overflow-y:auto;max-height:100vh">
+    <div class="auth-form-box" style="max-width:480px">
+      <h1>Create Account 🎓</h1>
+      <p class="sub">Fill in your details to register</p>
+
+      <form method="POST" action="{{ url_for('auth.register') }}" id="regForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="full_name">Full Name</label>
+            <input id="full_name" name="full_name" type="text" class="form-control"
+                   placeholder="John Doe" required value="{{ form.get('full_name','') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="email">Email</label>
+            <input id="email" name="email" type="email" class="form-control"
+                   placeholder="you@college.edu" required value="{{ form.get('email','') }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" name="password" type="password" class="form-control"
+                   placeholder="Min 6 characters" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm Password</label>
+            <input id="confirm_password" name="confirm_password" type="password" class="form-control"
+                   placeholder="Repeat password" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="phone">Phone</label>
+            <input id="phone" name="phone" type="tel" class="form-control"
+                   placeholder="9XXXXXXXXX" value="{{ form.get('phone','') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="gender">Gender</label>
+            <select id="gender" name="gender" class="form-select" required>
+              <option value="">Select gender</option>
+              <option value="male"   {% if form.get('gender')=='male' %}selected{% endif %}>Male</option>
+              <option value="female" {% if form.get('gender')=='female' %}selected{% endif %}>Female</option>
+              <option value="other"  {% if form.get('gender')=='other' %}selected{% endif %}>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="department">Department</label>
+            <input id="department" name="department" type="text" class="form-control"
+                   placeholder="e.g. Computer Science" value="{{ form.get('department','') }}">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="year_of_study">Year of Study</label>
+            <select id="year_of_study" name="year_of_study" class="form-select">
+              {% for y in range(1,6) %}
+                <option value="{{ y }}" {% if form.get('year_of_study','1')|string == y|string %}selected{% endif %}>Year {{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="room_pref_type">Room Preference</label>
+            <select id="room_pref_type" name="room_pref_type" class="form-select">
+              <option value="single" {% if form.get('room_pref_type')=='single' %}selected{% endif %}>Single (₹3,000/mo)</option>
+              <option value="double" {% if form.get('room_pref_type','double')=='double' %}selected{% endif %}>Double (₹2,000/mo)</option>
+              <option value="triple" {% if form.get('room_pref_type')=='triple' %}selected{% endif %}>Triple (₹1,500/mo)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="emergency_contact">Emergency Contact</label>
+            <input id="emergency_contact" name="emergency_contact" type="tel" class="form-control"
+                   placeholder="Parent/Guardian phone" value="{{ form.get('emergency_contact','') }}">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="id_proof_type">ID Proof Type</label>
+            <select id="id_proof_type" name="id_proof_type" class="form-select">
+              <option value="Aadhar Card">Aadhar Card</option>
+              <option value="Passport">Passport</option>
+              <option value="Driving License">Driving License</option>
+              <option value="College ID">College ID</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_proof_number">ID Proof Number</label>
+            <input id="id_proof_number" name="id_proof_number" type="text" class="form-control"
+                   placeholder="XXXX-XXXX-XXXX" value="{{ form.get('id_proof_number','') }}">
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;" id="regBtn">
+          Register &amp; Get Room
+        </button>
+      </form>
+
+      <p class="text-muted text-sm mt-2" style="text-align:center">
+        Already registered? <a href="{{ url_for('auth.login') }}" style="color:var(--primary)">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('regForm').addEventListener('submit', function() {
+    const btn = document.getElementById('regBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Registering...';
+  });
+</script>
+{% endblock %}

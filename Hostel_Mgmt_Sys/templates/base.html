@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Hostel Management System{% endblock %}</title>
+  <meta name="description" content="Student Hostel Management System - Manage rooms, fees, complaints, visitors and more.">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if session.user_id %}
+  <nav class="navbar">
+    <a href="{{ url_for('dashboard.index') }}" class="navbar-brand">
+      🏠 <span>Hostel</span>Portal
+    </a>
+
+    <div class="nav-links">
+      {% if session.role == 'admin' %}
+        <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('admin.students') }}">Students</a>
+        <a href="{{ url_for('admin.rooms_admin') }}">Rooms</a>
+        <a href="{{ url_for('fees.admin_fees') }}">Fees</a>
+        <a href="{{ url_for('complaints.admin_complaints') }}">Complaints</a>
+        <a href="{{ url_for('visitors.admin_visitors') }}">Visitors</a>
+        <a href="{{ url_for('leaves.admin_leaves') }}">Leaves</a>
+        <a href="{{ url_for('mess.mess') }}">Mess</a>
+        <a href="{{ url_for('admin.notices_admin') }}">Notices</a>
+      {% else %}
+        <a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('rooms.my_room') }}">My Room</a>
+        <a href="{{ url_for('rooms.rooms') }}">Rooms</a>
+        <a href="{{ url_for('fees.fees') }}">Fees</a>
+        <a href="{{ url_for('complaints.complaints') }}">Complaints</a>
+        <a href="{{ url_for('visitors.visitors') }}">Visitors</a>
+        <a href="{{ url_for('leaves.leaves') }}">Leave</a>
+        <a href="{{ url_for('mess.mess') }}">Mess</a>
+        <a href="{{ url_for('notices.notices') }}">Notices</a>
+      {% endif %}
+    </div>
+
+    <div class="nav-user">
+      <div class="nav-avatar">{{ session.user_name[0].upper() }}</div>
+      <span class="text-sm" style="color:var(--text-muted)">{{ session.user_name.split()[0] }}</span>
+      {% if session.role == 'admin' %}
+        <span class="badge badge-urgent" style="font-size:0.65rem">ADMIN</span>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}" class="btn-logout">Logout</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <!-- Flash Messages -->
+  <div class="flash-container" id="flashContainer">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash flash-{{ category }}" id="flash-{{ loop.index }}">
+          {% if category == 'success' %}✅{% elif category == 'danger' %}❌{% elif category == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endwith %}
+  </div>
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    &copy; 2026 Hostel Management System &mdash; Built with Flask &amp; MySQL
+  </footer>
+
+  <script>
+    // Auto-dismiss flash messages after 3 seconds
+    document.querySelectorAll('.flash').forEach(el => {
+      setTimeout(() => {
+        el.classList.add('fade-out');
+        setTimeout(() => el.remove(), 400);
+      }, 3000);
+    });
+
+    // Generic AJAX helper
+    async function ajaxPost(url, data = {}, btn = null) {
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+      }
+      const fd = new FormData();
+      Object.entries(data).forEach(([k,v]) => fd.append(k, v));
+      try {
+        const res = await fetch(url, { method: 'POST', body: fd });
+        return await res.json();
+      } finally {
+        // restore btn state from caller
+      }
+    }
+
+    function showToast(message, type='success') {
+      const el = document.createElement('div');
+      el.className = `flash flash-${type}`;
+      el.textContent = message;
+      document.getElementById('flashContainer').appendChild(el);
+      setTimeout(() => {
+        el.classList.add('fade-out');
+        setTimeout(() => el.remove(), 400);
+      }, 3000);
+    }
+
+    // Open/close modal helpers
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+    // Close modal on overlay click
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) overlay.classList.remove('open');
+      });
+    });
+  </script>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

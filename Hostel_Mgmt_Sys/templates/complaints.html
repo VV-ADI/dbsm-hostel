@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Complaints — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header flex items-center justify-between">
+    <div>
+      <h1>🔧 My Complaints</h1>
+      <p>Track and manage your maintenance complaints</p>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('raiseModal')">+ Raise Complaint</button>
+  </div>
+
+  {% if complaints %}
+  <div style="display:grid;gap:1rem">
+    {% for c in complaints %}
+    <div class="card" style="border-left: 3px solid {% if c.priority == 'urgent' %}var(--danger){% elif c.priority == 'high' %}var(--warning){% elif c.status == 'resolved' or c.status == 'closed' %}var(--success){% else %}var(--border){% endif %}">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <span class="font-bold">{{ c.category | capitalize }}</span>
+          <span class="text-muted text-xs ml-2">#{{ c.complaint_id }}</span>
+        </div>
+        <div class="flex gap-1">
+          <span class="badge badge-{{ c.priority }}">{{ c.priority }}</span>
+          <span class="badge badge-{{ c.status }}">{{ c.status.replace('_',' ') }}</span>
+        </div>
+      </div>
+      <p class="text-sm text-muted mb-2">{{ c.description[:120] }}{% if c.description|length > 120 %}...{% endif %}</p>
+      <div class="flex items-center justify-between">
+        <span class="text-xs text-muted">📅 {{ c.raised_at.strftime('%d %b %Y, %H:%M') if c.raised_at else '' }}</span>
+        <a href="{{ url_for('complaints.complaint_detail', complaint_id=c.complaint_id) }}" class="btn btn-outline btn-xs">View Details →</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center;padding:3rem">
+    <div style="font-size:3rem;margin-bottom:1rem">✅</div>
+    <h3 class="mb-1">No Complaints</h3>
+    <p class="text-muted">All good! No issues raised so far.</p>
+    <button class="btn btn-primary mt-2" onclick="openModal('raiseModal')">Raise a Complaint</button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Raise Complaint Modal -->
+<div class="modal-overlay" id="raiseModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">🔧 Raise New Complaint</div>
+      <button class="modal-close" onclick="closeModal('raiseModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('complaints.raise_new') }}">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select name="category" class="form-select" required>
+          <option value="">Select category</option>
+          <option value="electrical">⚡ Electrical</option>
+          <option value="plumbing">🚿 Plumbing</option>
+          <option value="furniture">🪑 Furniture</option>
+          <option value="internet">📡 Internet</option>
+          <option value="cleanliness">🧹 Cleanliness</option>
+          <option value="other">🔧 Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <select name="priority" class="form-select">
+          <option value="low">🟢 Low</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="high">🟠 High</option>
+          <option value="urgent">🔴 Urgent</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" placeholder="Describe the issue in detail..." required></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="btn btn-primary">Submit Complaint</button>
+        <button type="button" class="btn btn-outline" onclick="closeModal('raiseModal')">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

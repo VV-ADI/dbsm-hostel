@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Fee Management — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>💳 Fee Management</h1>
+    <p>View and process all student fees</p>
+  </div>
+
+  <!-- Filter Bar -->
+  <form method="GET" class="filter-bar">
+    <select name="status" class="form-select" style="max-width:160px">
+      <option value="">All Statuses</option>
+      <option value="pending"  {% if status_filter=='pending' %}selected{% endif %}>Pending</option>
+      <option value="overdue"  {% if status_filter=='overdue' %}selected{% endif %}>Overdue</option>
+      <option value="paid"     {% if status_filter=='paid' %}selected{% endif %}>Paid</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="{{ url_for('fees.admin_fees') }}" class="btn btn-outline">Reset</a>
+  </form>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Fee Type</th>
+          <th>Amount</th>
+          <th>Late Fee</th>
+          <th>Due Date</th>
+          <th>Paid On</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in fees %}
+        <tr id="fee-row-{{ f.fee_id }}">
+          <td>
+            <div class="font-bold text-sm">{{ f.full_name }}</div>
+            <div class="text-xs text-muted">{{ f.email }}</div>
+          </td>
+          <td>{{ f.fee_type.replace('_',' ').title() }}</td>
+          <td>₹{{ "{:,.2f}".format(f.amount) }}</td>
+          <td>{% if f.late_fee %}<span class="text-danger">+₹{{ "{:,.2f}".format(f.late_fee) }}</span>{% else %}-{% endif %}</td>
+          <td>
+            {{ f.due_date.strftime('%d %b %Y') if f.due_date else '-' }}
+            {% if f.status == 'overdue' %}
+              <span class="text-xs text-danger">({{ (today - f.due_date).days }}d overdue)</span>
+            {% endif %}
+          </td>
+          <td>{{ f.paid_date.strftime('%d %b %Y') if f.paid_date else '-' }}</td>
+          <td><span class="badge badge-{{ f.status }}" id="status-badge-{{ f.fee_id }}">{{ f.status }}</span></td>
+          <td>
+            {% if f.status != 'paid' %}
+              <button class="btn btn-success btn-xs" onclick="markPaid({{ f.fee_id }})">
+                ✅ Mark Paid
+              </button>
+            {% else %}
+              <span class="text-muted text-xs">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:2rem">
+          No fee records found.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function markPaid(feeId) {
+  const paid_date = new Date().toISOString().split('T')[0];
+  const btn = event.target;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+
+  const res = await ajaxPost(`/fees/pay/${feeId}`, { paid_date });
+  if (res.success) {
+    document.getElementById(`status-badge-${feeId}`).className = 'badge badge-paid';
+    document.getElementById(`status-badge-${feeId}`).textContent = 'paid';
+    btn.parentElement.innerHTML = '<span class="text-muted text-xs">—</span>';
+    showToast('Payment marked!' + (res.late_fee > 0 ? ` Late fee: ₹${res.late_fee}` : ''), 'success');
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = '✅ Mark Paid';
+    showToast(res.message, 'danger');
+  }
+}
+</script>
+{% endblock %}

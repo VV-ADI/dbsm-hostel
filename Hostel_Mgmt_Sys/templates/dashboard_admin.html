@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <h1>🏠 Admin Dashboard</h1>
+    <p>Hostel management overview and quick actions</p>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon blue">🎓</div>
+      <div>
+        <div class="stat-value">{{ total_students }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">🛏️</div>
+      <div>
+        <div class="stat-value">{{ room_map.get('available', 0) }}</div>
+        <div class="stat-label">Rooms Available</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">🛑</div>
+      <div>
+        <div class="stat-value">{{ room_map.get('occupied', 0) }}</div>
+        <div class="stat-label">Rooms Occupied</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber">🔧</div>
+      <div>
+        <div class="stat-value">{{ pending_complaints }}</div>
+        <div class="stat-label">Open Complaints</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon cyan">📅</div>
+      <div>
+        <div class="stat-value">{{ pending_leaves }}</div>
+        <div class="stat-label">Pending Leaves</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">👥</div>
+      <div>
+        <div class="stat-value">{{ upcoming_visitors }}</div>
+        <div class="stat-label">Approved Visitors</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">💳</div>
+      <div>
+        <div class="stat-value">{{ overdue_fees }}</div>
+        <div class="stat-label">Overdue Fees</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon amber">🔨</div>
+      <div>
+        <div class="stat-value">{{ room_map.get('maintenance', 0) }}</div>
+        <div class="stat-label">Under Maintenance</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-title mb-2">⚡ Quick Actions</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+        <a href="{{ url_for('admin.students') }}" class="btn btn-primary">👨‍🎓 Manage Students</a>
+        <a href="{{ url_for('admin.rooms_admin') }}" class="btn btn-cyan">🛏️ Manage Rooms</a>
+        <a href="{{ url_for('fees.admin_fees') }}" class="btn btn-success">💳 View Fees</a>
+        <a href="{{ url_for('complaints.admin_complaints') }}" class="btn btn-warning">🔧 Complaints</a>
+        <a href="{{ url_for('visitors.admin_visitors') }}" class="btn btn-outline">👥 Visitors</a>
+        <a href="{{ url_for('leaves.admin_leaves') }}" class="btn btn-outline">📅 Leave Apps</a>
+        <a href="{{ url_for('admin.notices_admin') }}" class="btn btn-outline">📢 Notices</a>
+        <a href="{{ url_for('mess.mess') }}" class="btn btn-outline">🍽️ Mess Menu</a>
+      </div>
+    </div>
+
+    <!-- Recent Complaints -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔧 Recent Complaints</div>
+        <a href="{{ url_for('complaints.admin_complaints') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      {% if recent_complaints %}
+        {% for c in recent_complaints %}
+          <div class="flex items-center justify-between mb-2 pb-2" style="border-bottom:1px solid var(--border)">
+            <div>
+              <div class="text-sm font-bold">{{ c.category | capitalize }}</div>
+              <div class="text-xs text-muted">{{ c.full_name }} &bull; Room {{ c.room_number or 'N/A' }}</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="badge badge-{{ c.priority }}">{{ c.priority }}</span>
+              <span class="badge badge-{{ c.status }}">{{ c.status.replace('_',' ') }}</span>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-sm">No complaints found.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Room Occupancy Overview -->
+  <div class="card mt-3">
+    <div class="card-title mb-2">🏠 Room Status Overview</div>
+    <div style="display:flex;gap:2rem;flex-wrap:wrap">
+      {% set total = (room_map.values() | sum) or 1 %}
+      {% for status, count in room_map.items() %}
+        <div style="flex:1;min-width:180px">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm">{{ status | capitalize }}</span>
+            <span class="badge badge-{{ status }}">{{ count }}</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar {% if status == 'available' %}green{% elif status == 'occupied' %}red{% elif status == 'maintenance' %}amber{% else %}blue{% endif %}"
+                 style="width:{{ (count / total * 100)|int }}%"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

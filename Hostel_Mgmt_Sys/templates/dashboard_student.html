@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <!-- Hero Banner -->
+  <div class="hero-banner">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <div>
+        <div class="hero-welcome">Good day, {{ session.user_name.split()[0] }} 👋</div>
+        {% if room_info %}
+          <div class="hero-room-info">
+            🛏️ Room <strong>{{ room_info.room_number }}</strong> &bull;
+            Block {{ room_info.block }}, Floor {{ room_info.floor }} &bull;
+            {{ room_info.room_type | capitalize }} &bull;
+            ₹{{ "{:,.0f}".format(room_info.monthly_rent) }}/month
+          </div>
+        {% else %}
+          <div class="hero-room-info" style="color:var(--warning)">
+            ⚠️ No room allocated. Please contact the warden.
+          </div>
+        {% endif %}
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-value" style="color:{% if fee_summary and fee_summary.balance_due > 0 %}var(--danger){% else %}var(--success){% endif %}">
+            ₹{{ "{:,.0f}".format(fee_summary.balance_due if fee_summary else 0) }}
+          </div>
+          <div class="hero-stat-label">Balance Due</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-value" style="color:{% if active_complaints_count > 0 %}var(--warning){% else %}var(--success){% endif %}">
+            {{ active_complaints_count }}
+          </div>
+          <div class="hero-stat-label">Open Complaints</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-value" style="color:{% if pending_leave %}var(--warning){% else %}var(--text-muted){% endif %}">
+            {{ 'Pending' if pending_leave else 'None' }}
+          </div>
+          <div class="hero-stat-label">Leave Status</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:1.5rem">
+    <!-- Fee Summary Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">💳 Fee Summary</div>
+          <div class="card-subtitle">Current semester dues</div>
+        </div>
+        <a href="{{ url_for('fees.fees') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      {% if fee_summary %}
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-muted">Total Due</span>
+          <span class="font-bold">₹{{ "{:,.0f}".format(fee_summary.total_due) }}</span>
+        </div>
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-muted">Total Paid</span>
+          <span class="text-success font-bold">₹{{ "{:,.0f}".format(fee_summary.total_paid) }}</span>
+        </div>
+        <div class="flex justify-between text-sm mb-1">
+          <span class="text-muted">Balance Due</span>
+          <span class="{% if fee_summary.balance_due > 0 %}text-danger{% else %}text-success{% endif %} font-bold">
+            ₹{{ "{:,.0f}".format(fee_summary.balance_due) }}
+          </span>
+        </div>
+        {% if fee_summary.total_due > 0 %}
+          <div class="progress mt-2">
+            <div class="progress-bar {% if fee_summary.balance_due > 0 %}red{% else %}green{% endif %}"
+                 style="width:{{ [(fee_summary.total_paid / fee_summary.total_due * 100)|int, 100]|min }}%"></div>
+          </div>
+          <div class="text-xs text-muted mt-1">
+            {{ [(fee_summary.total_paid / fee_summary.total_due * 100)|int, 100]|min }}% paid
+          </div>
+        {% endif %}
+        {% if fee_summary.overdue_count > 0 %}
+          <div class="mt-2 text-sm" style="color:var(--danger)">
+            ⚠️ {{ fee_summary.overdue_count }} overdue fee(s)
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="text-muted text-sm">No fee records found.</p>
+      {% endif %}
+    </div>
+
+    <!-- Notices Card -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">📢 Latest Notices</div>
+          <div class="card-subtitle">Active announcements</div>
+        </div>
+        <a href="{{ url_for('notices.notices') }}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      {% if notices %}
+        {% for n in notices[:3] %}
+          <div class="notice-card {{ n.priority }}" style="margin-bottom:0.75rem">
+            <div class="flex items-center justify-between mb-1">
+              <div class="notice-title text-sm">{{ n.title }}</div>
+              <span class="badge badge-{{ n.priority }}">{{ n.priority }}</span>
+            </div>
+            <div class="notice-content text-xs">{{ n.content[:100] }}{% if n.content|length > 100 %}...{% endif %}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-sm">No active notices.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Room Details -->
+    {% if room_info %}
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🛏️ My Room</div>
+          <div class="card-subtitle">Current allocation</div>
+        </div>
+        <a href="{{ url_for('rooms.my_room') }}" class="btn btn-outline btn-sm">Details</a>
+      </div>
+      <div class="grid-2 gap-1">
+        <div>
+          <div class="text-xs text-muted">Room No.</div>
+          <div class="font-bold text-primary" style="font-size:1.3rem">{{ room_info.room_number }}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Block / Floor</div>
+          <div class="font-bold">Block {{ room_info.block }}, Floor {{ room_info.floor }}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Room Type</div>
+          <div class="font-bold">{{ room_info.room_type | capitalize }}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Monthly Rent</div>
+          <div class="font-bold text-success">₹{{ "{:,.0f}".format(room_info.monthly_rent) }}</div>
+        </div>
+      </div>
+      {% if room_info.amenities %}
+        <div class="mt-2">
+          <div class="text-xs text-muted mb-1">Amenities</div>
+          <div class="text-sm">{{ room_info.amenities }}</div>
+        </div>
+      {% endif %}
+      <div class="mt-2">
+        <div class="text-xs text-muted">Allocated On</div>
+        <div class="text-sm">{{ room_info.allocated_at.strftime('%d %b %Y') if room_info.allocated_at else 'N/A' }}</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Mess Rating -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">🍽️ Mess Ratings</div>
+          <div class="card-subtitle">Average community ratings</div>
+        </div>
+        <a href="{{ url_for('mess.mess') }}" class="btn btn-outline btn-sm">View Menu</a>
+      </div>
+      {% if avg_rating %}
+        {% for meal, rating in avg_rating.items() %}
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm">{{ meal | capitalize }}</span>
+            <div class="flex items-center gap-1">
+              <div class="stars">
+                {% for i in range(1, 6) %}
+                  {{ '★' if i <= (rating | round | int) else '☆' }}
+                {% endfor %}
+              </div>
+              <span class="text-xs text-muted">({{ rating }})</span>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted text-sm">No feedback submitted yet. <a href="{{ url_for('mess.mess') }}">Be the first!</a></p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card mt-3">
+    <div class="card-title mb-2">⚡ Quick Actions</div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('complaints.complaints') }}" class="btn btn-outline">🔧 Raise Complaint</a>
+      <a href="{{ url_for('visitors.visitors') }}" class="btn btn-outline">👥 Register Visitor</a>
+      <a href="{{ url_for('leaves.leaves') }}" class="btn btn-outline">📅 Apply Leave</a>
+      <a href="{{ url_for('mess.mess') }}" class="btn btn-outline">🍽️ View Mess Menu</a>
+      <a href="{{ url_for('fees.fees') }}" class="btn btn-outline">💳 View Fees</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

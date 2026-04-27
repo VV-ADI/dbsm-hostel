@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Rooms — Admin{% endblock %}
+{% block content %}
+<div class="main-content">
+  {% if student %}
+    <!-- Room Reassignment mode -->
+    <div class="page-header">
+      <h1>🛏️ Reassign Room — {{ student.full_name }}</h1>
+      <p>Select a new room for this student. Current allocation will be vacated.</p>
+    </div>
+    {% if current_alloc %}
+      <div class="card mb-3" style="border-color:var(--warning)">
+        <div class="text-sm">
+          <span class="text-muted">Current Room:</span>
+          <span class="font-bold text-warning">Will be vacated upon reassignment</span>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="room-grid">
+      {% for r in available %}
+      <div class="room-card">
+        <div class="room-card-header">
+          <div class="room-number">{{ r.room_number }}</div>
+          <span class="badge badge-available">Available</span>
+        </div>
+        <div class="room-card-body">
+          <div class="room-meta">Block {{ r.block }} &bull; Floor {{ r.floor }} &bull; {{ r.room_type | capitalize }}</div>
+          <div class="room-rent">₹{{ "{:,.0f}".format(r.monthly_rent) }}/mo</div>
+          <div class="text-xs text-muted mb-2">{{ r.amenities or '' }}</div>
+          <form method="POST" action="{{ url_for('admin.reassign_room', user_id=student.user_id) }}">
+            <input type="hidden" name="room_id" value="{{ r.room_id }}">
+            <input type="text" name="remarks" class="form-control mb-1" placeholder="Remarks (optional)" style="font-size:0.8rem">
+            <button type="submit" class="btn btn-success btn-sm" style="width:100%">Assign This Room</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="card" style="grid-column:1/-1;text-align:center;padding:2rem">
+        <p class="text-muted">No rooms available for this student's gender and preference.</p>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <!-- General Rooms Admin View -->
+    <div class="page-header">
+      <h1>🛏️ All Rooms</h1>
+      <p>Overview of all hostel rooms and occupancy</p>
+    </div>
+    <div class="room-grid">
+      {% for r in rooms %}
+      <div class="room-card">
+        <div class="room-card-header">
+          <div class="room-number">{{ r.room_number }}</div>
+          <span class="badge badge-{{ r.status }}">{{ r.status }}</span>
+        </div>
+        <div class="room-card-body">
+          <div class="room-meta">Block {{ r.block }} &bull; Floor {{ r.floor }} &bull; {{ r.gender_type | capitalize }}</div>
+          <div class="room-rent">₹{{ "{:,.0f}".format(r.monthly_rent) }}/mo</div>
+          <div class="flex items-center justify-between text-xs text-muted mb-1">
+            <span>Occupancy</span>
+            <span>{{ r.current_occupancy }}/{{ r.max_occupancy }}</span>
+          </div>
+          <div class="progress">
+            <div class="progress-bar {% if r.current_occupancy >= r.max_occupancy %}red{% elif r.current_occupancy > 0 %}amber{% else %}green{% endif %}"
+                 style="width:{{ (r.current_occupancy / r.max_occupancy * 100)|int if r.max_occupancy > 0 else 0 }}%"></div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

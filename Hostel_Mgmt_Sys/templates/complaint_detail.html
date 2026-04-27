@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Complaint #{{ complaint.complaint_id }} — Hostel Portal{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="flex items-center gap-2 mb-3">
+    <a href="{{ url_for('complaints.complaints') }}" class="btn btn-outline btn-sm">← Back</a>
+    <div class="page-header" style="margin-bottom:0">
+      <h1>🔧 Complaint #{{ complaint.complaint_id }}</h1>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">{{ complaint.category | capitalize }} Issue</div>
+          <div class="card-subtitle">Room {{ complaint.room_number or 'N/A' }}</div>
+        </div>
+        <div class="flex gap-1">
+          <span class="badge badge-{{ complaint.priority }}">{{ complaint.priority }}</span>
+          <span class="badge badge-{{ complaint.status }}">{{ complaint.status.replace('_',' ') }}</span>
+        </div>
+      </div>
+
+      <div class="text-sm mb-3">{{ complaint.description }}</div>
+
+      <div class="grid-2 gap-1">
+        <div>
+          <div class="text-xs text-muted">Raised By</div>
+          <div class="text-sm font-bold">{{ complaint.full_name }}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Email</div>
+          <div class="text-sm">{{ complaint.email }}</div>
+        </div>
+        <div>
+          <div class="text-xs text-muted">Raised On</div>
+          <div class="text-sm">{{ complaint.raised_at.strftime('%d %b %Y, %H:%M') if complaint.raised_at else 'N/A' }}</div>
+        </div>
+        {% if complaint.resolved_at %}
+        <div>
+          <div class="text-xs text-muted">Resolved On</div>
+          <div class="text-sm text-success">{{ complaint.resolved_at.strftime('%d %b %Y, %H:%M') }}</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if complaint.admin_remarks %}
+      <div class="card mt-2" style="background:var(--surface2)">
+        <div class="text-xs text-muted mb-1">Admin Remarks</div>
+        <div class="text-sm">{{ complaint.admin_remarks }}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Status Timeline -->
+    <div class="card">
+      <div class="card-title mb-3">📊 Status Timeline</div>
+      <div class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Complaint Raised</div>
+          <div class="timeline-date">{{ complaint.raised_at.strftime('%d %b %Y') if complaint.raised_at else '' }}</div>
+        </div>
+        {% if complaint.status in ['in_progress','resolved','closed'] %}
+        <div class="timeline-item">
+          <div class="timeline-dot amber"></div>
+          <div class="timeline-label">Work In Progress</div>
+          <div class="timeline-date">Admin is working on it</div>
+        </div>
+        {% endif %}
+        {% if complaint.status in ['resolved','closed'] %}
+        <div class="timeline-item">
+          <div class="timeline-dot green"></div>
+          <div class="timeline-label">Resolved</div>
+          <div class="timeline-date">{{ complaint.resolved_at.strftime('%d %b %Y') if complaint.resolved_at else '' }}</div>
+        </div>
+        {% endif %}
+        {% if complaint.status == 'closed' %}
+        <div class="timeline-item">
+          <div class="timeline-dot"></div>
+          <div class="timeline-label">Closed</div>
+          <div class="timeline-date">Complaint closed by admin</div>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if session.role == 'admin' and complaint.status != 'closed' %}
+      <div class="mt-3" style="border-top:1px solid var(--border);padding-top:1rem">
+        <div class="text-sm font-bold mb-2">Update Status</div>
+        <div class="flex gap-2 flex-wrap">
+          {% for s in ['in_progress', 'resolved', 'closed'] %}
+            {% if s != complaint.status %}
+            <button class="btn btn-outline btn-sm" onclick="updateStatus('{{ complaint.complaint_id }}','{{ s }}')">
+              Mark {{ s.replace('_',' ').title() }}
+            </button>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <div class="form-group mt-2">
+          <label class="form-label">Admin Remarks</label>
+          <input type="text" id="adminRemarks" class="form-control" placeholder="Add remarks...">
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function updateStatus(id, newStatus) {
+  const remarks = document.getElementById('adminRemarks')?.value || '';
+  const res = await ajaxPost(`/complaints/${id}/status`, {status: newStatus, admin_remarks: remarks});
+  if (res.success) {
+    showToast(res.message, 'success');
+    setTimeout(() => location.reload(), 1000);
+  } else {
+    showToast(res.message, 'danger');
+  }
+}
+</script>
+{% endblock %}
